@@ -17,8 +17,8 @@ class BinaryPerceptron:
         self.alpha = alpha
 
 
-    def net_input(self,perceptron,x):
-        return np.dot(x,perceptron.weights) + perceptron.bias
+    def net_input(self,x):
+        return np.dot(x,self.weights) + self.bias
 
     def predict(self,x):
         #my x will be a numpy array
@@ -44,6 +44,7 @@ class MultiClassPerceptron:
     def __init__(self,n_inputs,classes = 10,alpha=0.1):
         #
         self.classes = classes
+        #list of my 10 binary perceptrons
         self.perceptrons = [BinaryPerceptron(n_inputs,alpha) for _ in range(classes)]
 
     def predict(self,x):
@@ -52,5 +53,9 @@ class MultiClassPerceptron:
         #outputs = [p.predict(x) for p in self.perceptrons]
         #return np.argmax(outputs)
         return scores.index(max(scores)) and np.argmax(scores)
+
+
+    #learning rule for multiclass perceptron
+    #     
     
     
