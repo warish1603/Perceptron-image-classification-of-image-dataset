@@ -142,7 +142,7 @@ if __name__ == "__main__":
 
     print(rgbvalidate_images.shape)
 
-
+    """"
     #normalize images 
     greytrain_images = normalize(greytrain_images)
     greyvalidate_images = normalize(greyvalidate_images)
@@ -151,7 +151,7 @@ if __name__ == "__main__":
     rgbtrain_images = normalize(rgbtrain_images)
     rgbvalidate_images = normalize(rgbvalidate_images)
     rgbtest_images = normalize(rgbtest_images)
-
+    """
 
     #arrays = [greytrain_images, greytrain_labels, greytest_images, greytest_labels, greyvalidate_images, greyvalidate_labels,   
     #           rgbtrain_images, rgbtrain_labels, rgbtest_images, rgbtest_labels, rgbvalidate_images, rgbvalidate_labels]

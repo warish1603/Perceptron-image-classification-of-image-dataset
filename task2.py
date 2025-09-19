@@ -1,9 +1,6 @@
 import numpy as np
-from PIL import Image
-from pathlib import Path
-import matplotlib
-matplotlib.use('TkAgg')
-import matplotlib.pyplot as plt
+import sklearn 
+
 
 
 def create_binary_labels(y,target_class):
@@ -49,17 +46,25 @@ class BinaryPerceptron:
         self.alpha = alpha
 
 
-    def net_input(self,x):
-        return np.dot(x,self.weights) + self.bias
+    def input(self,x):
+        x = np.asarray(x).flatten()
+        #print("input shape", x.shape)
+        #print("weight shape:",self.weights.shape)
+        return np.dot(self.weights,x) + self.bias
 
     def predict(self,x):
         #my x will be a numpy array
         #x = np.array(x,dtype= Image)
-        net_input = self.net_input(x)
-        return 1 if net_input >=0 else 0
+        net_input = self.input(x)
+        #net_input = float(net_input)
+        #print("net_input shape",net_input.shape)
+        return 1 if net_input >= 0 else 0
+
     
     def apply_learning_rule(self, x,y):
         #x being my image numpy arrays and y being my numpy labels
+
+        x = np.asarray(x).flatten()
         
         y_hat = self.predict(x)
         error = y-y_hat
@@ -113,6 +118,11 @@ class BinaryPerceptron:
                 predictions_list.append(self.predict(x_i))
                 predictions +=1   
 
+            ###shuffle images 
+            indices = np.random.permutation(len(x_v))
+            x_v = x_v[indices]
+            y_v = y_v[indices]
+
             validation_accuracy = correct/predictions
 
             print(f"Epoch: {epoch+1}, Validation Accuracy: {validation_accuracy}")
@@ -139,7 +149,78 @@ class BinaryPerceptron:
                 break
 
             return final_weight, final_bias, np.mean(validation_accuracies)    
+        
+    def accuracy(self,x,y):
+        #
+        correct = 0
+        for x_i,y_i in zip(x,y):
+            if self.predict(x_i) == y_i:
+                correct+=1
 
+        accuracy = correct/len(x)
+
+        return accuracy        
+
+    def confusion_matrix_values(self,x,y):
+
+        #matrix = np.zeros((self.classes,self.classes),dtype=int)
+        tp = fp = tn = fn = 0
+        y_pred = []
+
+
+        for x_i,y_i in zip(x,y):
+            prediction = self.predict(x_i)
+            y_pred.append(prediction)
+
+        y_pred = np.array(y_pred)   
+
+        for y_i, pred in zip(y,y_pred):
+            # 
+            if y_i == 1 and pred == 1:
+                tp+=1
+            elif y_i == 0 and pred == 1:
+                fp+=1
+            elif y_i == 0 and pred == 0:
+                tn+=1 
+            elif y_i == 1 and pred == 0:
+                fn+=1    
+
+        matrix = np.array([[tp,fp],
+                           [fn,tn]])            
+        
+        return tp,fp,tn,fn
+            
+
+    def precision(self,x,y):
+        tp,fp,tn,fn = self.confusion_matrix_values(x,y)
+
+        if tp+fp == 0:
+            return 0.0
+
+        precision = tp/(tp+fp)
+
+        return precision
+
+    def recall(self,x,y):
+        tp,fp,tn,fn = self.confusion_matrix_values(x,y)
+
+        if tp+fn == 0:
+            return 0.0
+
+        recall = tp/(tp+fn)
+        
+        return recall
+
+    def f1_score(self,x,y):
+        precision = self.precision(x,y)
+        recall = self.recall(x,y)
+
+        if precision == 0.0 and recall == 0.0:
+            return 0.0
+
+        f1score = 2*((precision * recall)/(precision + recall))
+
+        return f1score
 
 class MultiClassPerceptron:
     #use 10 binary perceptrons for 10 classifications with a method predict that outputs either 0-9, 
@@ -152,13 +233,14 @@ class MultiClassPerceptron:
         self.classes = classes
         #list of my 10 binary perceptrons
         self.perceptrons = [BinaryPerceptron(n_inputs,alpha) for _ in range(classes)]
+        self.mean_validation_acc = 0.0
 
     def predict(self,x):
-        scores = [p.net_input(x) for p in self.perceptrons]
+        scores = [p.input(x) for p in self.perceptrons]
 
         #outputs = [p.predict(x) for p in self.perceptrons]
         #return np.argmax(outputs)
-        return scores.index(max(scores)) and np.argmax(scores)
+        return np.argmax(scores)
     
 
     def train_multiperceptrons(self,x, y, x_v, y_v, epochs = None, validation_acc_thresh = None, error_thresh = None, stopping_criterion = None, classes = 10):
@@ -191,7 +273,7 @@ class MultiClassPerceptron:
                 binary_y = create_binary_labels(y,char_classes[i])
                 for x_i,y_i in zip(x,binary_y):
                     #error = y_i - self.predict(x_i)
-                    percep_error = (y_i - perceptron.predict(x_i))**2
+                    percep_error = (y_i - (perceptron.predict(x_i)))**2
                     percep_errors.append(percep_error)
 
                     #train_errors.append(error)
@@ -225,24 +307,24 @@ class MultiClassPerceptron:
                         correct +=1
 
                     #predictions_list.append(self.predict(x_i))
-                   
+                #shuffling   
+                indices = np.random.permutation(len(x_v))
+                x_v = x_v[indices]
+                y_v = y_v[indices]
 
                 validation_accuracy = correct/len(x_v)
 
-                for i in range(10):
-                    x_i = x_v[i]
-                    true_label = y_v[i]
-                    predicted_label = self.predict(x_i)
-                    print(f"Sample {i}: True: {true_label}, Predicted: {predicted_label}")
-
                 #print after every 10 epochs
-                print(f"Epoch: {epoch_count}, Validation Accuracy: {validation_accuracy}")
+                #print(f"Epoch: {epoch_count}, Validation Accuracy: {validation_accuracy}")
                 validation_accuracies.append(validation_accuracy)
 
+            self.mean_validation_acc = np.mean(validation_accuracies)
 
             #stopping criterias and dat
             if stopping_criterion == 'epochs' and epoch_count >= max_epochs:
+                print(f"Stopping training after reaching the maximum of {max_epochs} epochs. With an average validation accuray of: {self.mean_validation_acc}")
                 break
+                
             elif stopping_criterion == 'validation accuracy' and validation_acc_thresh is not None and validation_accuracy >= validation_acc_thresh:
                 print(f"Stopping training as validation accuracy {validation_accuracy} has reached the threshold of {validation_acc_thresh}.")
                 break
@@ -251,20 +333,45 @@ class MultiClassPerceptron:
             elif epoch_count >= (max_epochs if max_epochs is not None else 10000):  # Safety break
                 break
 
-        ### print final weigth for each perceptron
-        #for perceptron in self.perceptrons:
-        #    #final_weight = perceptron.weights
-        #    final_bias = perceptron.bias
+    def accuracy(self,x,y):
         #
-        #    print(f"Perceptron for class {char_classes[self.perceptrons.index(perceptron)]}:")
-        #    print("final weight: TOO LARGE TO PRINT")
-        #    #print(final_weight)
-        #    print("final bias:")
-        #    print(final_bias)    
+        accuracies = []
+        for perceptron in self.perceptrons:
+            accuracies.append(perceptron.accuracy(x,y))
 
-        #return [perceptron.weights for perceptron in self.perceptrons], [perceptron.bias for perceptron in self.perceptrons], (np.mean(validation_accuracies)*100)
+        mean_acc = np.mean(accuracies)
 
-    #learning rule for multiclass perceptron
-    #     
+        return mean_acc    
+            
+
+    def precision(self,x,y):
+
+        precisions = []
+        for perceptron in self.perceptrons:
+            precisions.append(perceptron.precision(x,y))
+
+        mean_precision = np.mean(precisions)    
+
+        return mean_precision
+
+    def recall(self,x,y):
+
+        recalls = []
+        for perceptron in self.perceptrons:
+            recalls.append(perceptron.recall(x,y))
+
+        mean_recall = np.mean(recalls)    
+
+        return mean_recall
+
+    def f1_score(self,x,y):
+
+        f1scores = []
+        for perceptron in self.perceptrons:
+            f1scores.append(perceptron.f1_score(x,y))
+
+        mean_f1score = np.mean(f1scores)    
+
+        return mean_f1score  
     
     
