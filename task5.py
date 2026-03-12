@@ -7,6 +7,7 @@ from task4 import normalize
 from task4 import standardize
 from sklearn.metrics import confusion_matrix
 from sklearn.metrics import ConfusionMatrixDisplay
+import matplotlib.cm as cm
 import matplotlib.pyplot as plt
 
 
@@ -41,12 +42,14 @@ def uniform_init(x):
 def zero_init(x):
     return np.zeros(x)    
 
-def y_pred(model,x,y):
-
+def prediction_list(model,x,y):
+    char_classes = ["bart_simpson", "charles_montgomery_burns", "homer_simpson", "krusty_the_clown", "lisa_simpson", "marge_simpson", "millhouse_van_houten", "moe_szyslak", "ned_flanders", "principal_skinner"]
+        
     y_pred = []
     for x_i,y_i in zip(x,y):
         yp = model.predict(x_i)
-        y_pred.append(yp)
+        yp_label = char_classes[yp]
+        y_pred.append(yp_label)
 
     return y_pred    
 
@@ -77,12 +80,14 @@ def evaluation(model,x,y):
 
     ##visualise confusion matrix
 
-    y_pred = model.predict(x)
+    y_pred = prediction_list(model,x,y)
     matrix = confusion_matrix(y,y_pred)
 
-    chart = ConfusionMatrixDisplay(confusion_matrix = matrix,display_labels = y)
+    labels = np.unique(y)
 
-    chart.plot(cmap=plt.matrix.Blues)
+    chart = ConfusionMatrixDisplay(confusion_matrix = matrix,display_labels = labels)
+
+    chart.plot(cmap = cm.Blues)
     plt.title("Confusion Matrix")
     plt.show()
 
@@ -130,7 +135,7 @@ if __name__ == "__main__":
     print("Models creatd...")
 
     #creating final model with optimum prameters
-    model_grey,x,x_v,x_t = final_model(model_grey,0.2,standardize,lambda: zero_init(x.shape[1]),x,x_v,x_t)
+    model_grey,x,x_v,x_t = final_model(model_grey,0.1,standardize,lambda: zero_init(x.shape[1]),x,x_v,x_t)
     model_rgb,xr,xr_v,xr_t = final_model(model_rgb,0.1,standardize,lambda: uniform_init(xr.shape[1]),xr,xr_v,xr_t)
 
     print("Models updated with optimum params...")
@@ -138,10 +143,10 @@ if __name__ == "__main__":
     #train each model
     print("Model for greyscale with 68% val thresh training beginning...")
 
-    model_grey.train_multiperceptrons(x,y,x_v,y_v,epochs = 200, stopping_criterion = "epochs")
+    model_grey.train_multiperceptrons(x,y,x_v,y_v,epochs = 110, stopping_criterion = "epochs")
 
     print("Model for rgb with 80% val thresh training beginning...")
-    model_rgb.train_multiperceptrons(xr,yr,xr_v,yr_v,epochs = 200, stopping_criterion = "epochs")
+    model_rgb.train_multiperceptrons(xr,yr,xr_v,yr_v,epochs = 110, stopping_criterion = "epochs")
 
     print("Training done...")
 

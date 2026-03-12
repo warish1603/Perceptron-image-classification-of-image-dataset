@@ -8,7 +8,6 @@ import matplotlib.pyplot as plt
 
 #utilising pathlib to handle file path to Simpson dataset 
 
-#functions to read images from dataset
 def read_simpson_dataset(directory):
     #
     imagepaths = []
